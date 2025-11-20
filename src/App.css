@@ -1,0 +1,87 @@
+#root {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center;
+}
+
+.logo {
+  height: 6em;
+  padding: 1.5em;
+  will-change: filter;
+  transition: filter 300ms;
+}
+.logo:hover {
+  filter: drop-shadow(0 0 2em #646cffaa);
+}
+.logo.react:hover {
+  filter: drop-shadow(0 0 2em #61dafbaa);
+}
+
+/* src/App.css */
+
+/* ------------------ Estilos para Formularios ------------------ */
+
+/* Establece el formulario para usar Flexbox en modo columna. 
+  Esto asegura que cada hijo directo (label, button) ocupe su propia fila.
+*/
+#prediction-form, #retrain-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px; /* Espacio vertical entre los elementos */
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+}
+
+/* Asegura que las etiquetas (label) ocupen todo el ancho y se comporten como bloques.
+*/
+label {
+    display: flex; /* Usamos flex para alinear el texto de la etiqueta y el input */
+    flex-direction: column; /* Coloca el texto de la etiqueta encima del input */
+    gap: 5px; /* Espacio entre el texto del label y el input/checkbox */
+    font-weight: bold;
+}
+
+/* Asegura que los campos de texto/fecha ocupen el 100% del ancho disponible */
+input[type="text"], 
+input[type="date"],
+input[type="file"] {
+    width: 100%; 
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box; /* Incluye padding y border en el ancho total */
+    font-weight: normal; /* Sobrescribe el font-weight bold de la etiqueta */
+}
+
+/* Estilo específico para el checkbox para que el texto y el input estén en la misma línea */
+label:has(input[type="checkbox"]) {
+    flex-direction: row; /* Vuelve a poner el checkbox y su texto en horizontal */
+    align-items: center; /* Alineación vertical */
+    font-weight: normal;
+    gap: 10px;
+}
+
+@keyframes logo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a:nth-of-type(2) .logo {
+    animation: logo-spin infinite 20s linear;
+  }
+}
+
+.card {
+  padding: 2em;
+}
+
+.read-the-docs {
+  color: #888;
+}
