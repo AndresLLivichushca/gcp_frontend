@@ -245,3 +245,16 @@ button:disabled {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
 }
+
+/* --- Lista del resumen del agente (viñetas y texto justificado) --- */
+
+.summary-list {
+  margin-top: 0.5rem;
+  padding-left: 1.5rem;      /* sangría para las viñetas */
+}
+
+.summary-list li {
+  text-align: justify;       /* texto justificado */
+  margin-bottom: 0.25rem;
+  list-style-type: "• ";     /* viñeta tipo punto */
+}

@@ -1,8 +1,8 @@
 // src/types/api.ts
 
 // Base de la API (puedes sobreescribirla en .env con VITE_API_BASE_URL)
-export const API_BASE_URL = "http://34.27.226.163:8000";
-//export const API_BASE_URL = "http://127.0.0.1:8000";
+//export const API_BASE_URL = "http://34.27.226.163:8000";
+export const API_BASE_URL = "http://127.0.0.1:8000";
 // =========================
 // Tipos de respuesta BACKEND
 // =========================

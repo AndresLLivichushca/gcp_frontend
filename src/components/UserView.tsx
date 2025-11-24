@@ -15,7 +15,8 @@ import type {
 import ResultDisplay from "./ResultDisplay";
 
 interface UserViewProps {
-setView: React.Dispatch<React.SetStateAction<"home" | "user">>;}
+  setView: React.Dispatch<React.SetStateAction<"home" | "user">>;
+}
 
 const UserView: React.FC<UserViewProps> = ({ setView }) => {
   const [date, setDate] = useState<string>("");
@@ -48,7 +49,6 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
     setLoading(true);
     setResult(null);
     setError(null);
-    // No limpiamos global ni resumen para que el usuario pueda ver todo si quiere
 
     if (!date || !productCode) {
       setError("Debe ingresar la fecha y el código de producto.");
@@ -87,7 +87,6 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    // No limpiamos result/summary para que queden visibles
 
     if (!date) {
       setError("Debe ingresar una fecha.");
@@ -186,6 +185,46 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
     } finally {
       setIsLoadingSummary(false);
     }
+  };
+
+  // --------------------------
+  // Separar el resumen en 2 bloques: Top 3 / Sugerencias
+  // --------------------------
+  let top3Section = "";
+  let suggestionsSection = "";
+
+  if (summaryReport && summaryReport.summary) {
+    const marker = "Sugerencias generales:";
+    const idx = summaryReport.summary.indexOf(marker);
+
+    if (idx !== -1) {
+      top3Section = summaryReport.summary.slice(0, idx).trim();
+      suggestionsSection = summaryReport.summary
+        .slice(idx + marker.length)
+        .trim();
+    } else {
+      top3Section = summaryReport.summary;
+    }
+  }
+
+  // --------------------------
+  // Renderizar un bloque de resumen como lista con viñetas
+  // --------------------------
+  const renderSummaryAsList = (text: string) => {
+    const lines = text
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0);
+
+    if (lines.length === 0) return null;
+
+    return (
+      <ul className="summary-list">
+        {lines.map((line, idx) => (
+          <li key={idx}>{line}</li>
+        ))}
+      </ul>
+    );
   };
 
   return (
@@ -351,8 +390,17 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
                   </tbody>
                 </table>
 
-                <h4>Conclusión del agente</h4>
-                <p>{summaryReport.summary}</p>
+                {/* Bloque Top 3 */}
+                <h4>Top 3 productos en riesgo</h4>
+                {renderSummaryAsList(top3Section)}
+
+                {/* Bloque Sugerencias */}
+                {suggestionsSection && (
+                  <>
+                    <h4>Sugerencias generales</h4>
+                    {renderSummaryAsList(suggestionsSection)}
+                  </>
+                )}
               </>
             ) : (
               <p>No hay productos urgentes para esta fecha.</p>
@@ -371,5 +419,3 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
 };
 
 export default UserView;
-
-
