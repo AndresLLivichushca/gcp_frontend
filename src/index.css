@@ -258,3 +258,68 @@ button:disabled {
   margin-bottom: 0.25rem;
   list-style-type: "• ";     /* viñeta tipo punto */
 }
+
+/* ====== CHAT CIMA MARKET ====== */
+
+.chat-container {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.chat-messages {
+  background: #020617;
+  border-radius: 12px;
+  padding: 1rem;
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;   /* IMPORTANTE: uno debajo del otro */
+  gap: 0.5rem;
+}
+
+/* Burbuja base */
+.chat-bubble {
+  padding: 0.6rem 0.9rem;
+  border-radius: 16px;
+  max-width: 75%;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+/* Mensajes del usuario (derecha) */
+.chat-user {
+  align-self: flex-end;
+  background: #4f46e5;
+  color: #fff;
+}
+
+/* Mensajes del bot (izquierda) */
+.chat-bot {
+  align-self: flex-start;
+  background: #1f2937;
+  color: #e5e7eb;
+  border: 1px solid #374151;
+}
+
+.chat-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.3rem;
+}
+
+.chat-form input[type="text"] {
+  flex: 1;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid #374151;
+  background: #020617;
+  color: #e5e7eb;
+}
+
+
+/* Texto justificado para párrafos largos */
+.justified-text {
+  text-align: justify;
+}

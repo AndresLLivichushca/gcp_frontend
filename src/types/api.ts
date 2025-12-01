@@ -1,8 +1,9 @@
 // src/types/api.ts
 
 // Base de la API (puedes sobreescribirla en .env con VITE_API_BASE_URL)
-//export const API_BASE_URL = "http://34.27.226.163:8000";
-export const API_BASE_URL = "http://127.0.0.1:8000";
+export const API_BASE_URL = "http://34.27.226.163:8000";
+//export const API_BASE_URL = "http://127.0.0.1:8000";
+
 // =========================
 // Tipos de respuesta BACKEND
 // =========================
@@ -70,6 +71,15 @@ export interface RetrainResponse {
   status: string;
   message: string;
   error?: string;
+}
+
+// ==== Tipos para el chat ====
+export interface ChatMessageRequest {
+  message: string;
+}
+
+export interface ChatMessageResponse {
+  reply: string;
 }
 
 // =========================
@@ -201,6 +211,7 @@ export const uploadNewCsv = async (file: File): Promise<RetrainResponse> => {
   const data: RetrainResponse = await response.json();
   return data;
 };
+
 /**
  * Descargar el CSV de resumen generado por el agente (OpenAI).
  * GET /reporte-resumen-csv?fecha=YYYY-MM-DD&lead_time_days=&service_z=&max_items=
@@ -283,5 +294,33 @@ export const getSummaryReport = async (params: {
   }
 
   const data: SummaryReport = await response.json();
+  return data;
+};
+
+/**
+ * Enviar mensaje al asistente de CIMA Market (chat).
+ * POST /chat
+ */
+export const sendChatMessage = async (
+  message: string
+): Promise<ChatMessageResponse> => {
+  const response = await fetch(`${API_BASE_URL}/chat`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ message }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `Error en el servicio de chat (${response.status}): ${
+        errorText || "Sin detalle"
+      }`
+    );
+  }
+
+  const data: ChatMessageResponse = await response.json();
   return data;
 };

@@ -6,6 +6,7 @@ import {
   getRecommendationsAll,
   uploadNewCsv,
   getSummaryReport,
+  sendChatMessage,
 } from "../types/api";
 import type {
   PredictionResponse,
@@ -17,6 +18,11 @@ import ResultDisplay from "./ResultDisplay";
 interface UserViewProps {
   setView: React.Dispatch<React.SetStateAction<"home" | "user">>;
 }
+
+type ChatMessage = {
+  from: "user" | "bot";
+  text: string;
+};
 
 const UserView: React.FC<UserViewProps> = ({ setView }) => {
   const [date, setDate] = useState<string>("");
@@ -41,6 +47,16 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
   );
   const [isLoadingSummary, setIsLoadingSummary] = useState<boolean>(false);
 
+  // Chat
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
+    {
+      from: "bot",
+      text: "¡Hola! Soy el asistente virtual de CIMA Market. ¿En qué puedo ayudarte hoy?",
+    },
+  ]);
+  const [chatInput, setChatInput] = useState<string>("");
+  const [isSendingChat, setIsSendingChat] = useState<boolean>(false);
+
   // --------------------------
   // Predicción por producto
   // --------------------------
@@ -49,6 +65,7 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
     setLoading(true);
     setResult(null);
     setError(null);
+    // No limpiamos global ni resumen para que el usuario pueda ver todo si quiere
 
     if (!date || !productCode) {
       setError("Debe ingresar la fecha y el código de producto.");
@@ -87,6 +104,7 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    // No limpiamos result/summary para que queden visibles
 
     if (!date) {
       setError("Debe ingresar una fecha.");
@@ -198,34 +216,62 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
     const idx = summaryReport.summary.indexOf(marker);
 
     if (idx !== -1) {
+      // Todo lo que está antes del marcador -> Top 3 productos en riesgo
       top3Section = summaryReport.summary.slice(0, idx).trim();
+      // Todo lo que está después del marcador -> Sugerencias generales
       suggestionsSection = summaryReport.summary
         .slice(idx + marker.length)
         .trim();
     } else {
+      // Si no encontramos el marcador, mostramos todo en una sola sección
       top3Section = summaryReport.summary;
     }
   }
 
   // --------------------------
-  // Renderizar un bloque de resumen como lista con viñetas
+  // Chat handler
   // --------------------------
-  const renderSummaryAsList = (text: string) => {
-    const lines = text
-      .split("\n")
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0);
+ // --------------------------
+// Chat handler
+// --------------------------
+const handleSendChat = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setError(null);
 
-    if (lines.length === 0) return null;
+  const trimmed = chatInput.trim();
+  if (!trimmed) return;
 
-    return (
-      <ul className="summary-list">
-        {lines.map((line, idx) => (
-          <li key={idx}>{line}</li>
-        ))}
-      </ul>
-    );
-  };
+  // 1) Añadimos el mensaje del usuario al chat UNA sola vez
+  setChatMessages((prev) => [
+    ...prev,
+    { from: "user", text: trimmed },
+  ]);
+  setChatInput("");
+
+  try {
+    setIsSendingChat(true);
+    const resp = await sendChatMessage(trimmed);
+
+    // 2) Añadimos la respuesta del bot DEBAJO
+    setChatMessages((prev) => [
+      ...prev,
+      { from: "bot", text: resp.reply },
+    ]);
+  } catch (err) {
+    console.error(err);
+    setChatMessages((prev) => [
+      ...prev,
+      {
+        from: "bot",
+        text:
+          "Ocurrió un error al contactar con el asistente. Intenta nuevamente en unos minutos.",
+      },
+    ]);
+  } finally {
+    setIsSendingChat(false);
+  }
+};
+
 
   return (
     <div className="view-content">
@@ -344,7 +390,7 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
         )}
       </section>
 
-      {/* ---------- SECCIÓN 4 (AL FINAL): RESUMEN INTELIGENTE ---------- */}
+      {/* ---------- SECCIÓN 4: RESUMEN INTELIGENTE ---------- */}
       <section className="section-card">
         <h3>Resumen inteligente generado por el agente</h3>
         <p className="section-hint">
@@ -390,15 +436,24 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
                   </tbody>
                 </table>
 
-                {/* Bloque Top 3 */}
+                {/* Nuevo: mostrar resumen en 2 bloques */}
                 <h4>Top 3 productos en riesgo</h4>
-                {renderSummaryAsList(top3Section)}
+                <p
+                  className="justified-text"
+                  style={{ whiteSpace: "pre-line" }}
+                >
+                  {top3Section}
+                </p>
 
-                {/* Bloque Sugerencias */}
                 {suggestionsSection && (
                   <>
                     <h4>Sugerencias generales</h4>
-                    {renderSummaryAsList(suggestionsSection)}
+                    <p
+                      className="justified-text"
+                      style={{ whiteSpace: "pre-line" }}
+                    >
+                      {suggestionsSection}
+                    </p>
                   </>
                 )}
               </>
@@ -407,6 +462,43 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
             )}
           </div>
         )}
+      </section>
+
+      {/* ---------- SECCIÓN 5: CHAT CON ASISTENTE ---------- */}
+      <section className="section-card">
+        <h3>Asistente virtual de CIMA Market</h3>
+        <p className="section-hint">
+          Chatea con el asistente para consultar horario, ubicación o pedir
+          ayuda con el inventario.
+        </p>
+
+        <div className="chat-container">
+          <div className="chat-messages">
+            {chatMessages.map((m, idx) => (
+              <div
+                key={idx}
+                className={`chat-bubble ${
+                  m.from === "user" ? "chat-user" : "chat-bot"
+                }`}
+              >
+                {m.text}
+              </div>
+            ))}
+          </div>
+
+          <form onSubmit={handleSendChat} className="chat-form">
+            <input
+              type="text"
+              placeholder="Escribe tu mensaje..."
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              disabled={isSendingChat}
+            />
+            <button type="submit" disabled={isSendingChat || !chatInput.trim()}>
+              {isSendingChat ? "Enviando..." : "Enviar"}
+            </button>
+          </form>
+        </div>
       </section>
 
       <div className="section-footer">
