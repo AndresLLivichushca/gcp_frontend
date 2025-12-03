@@ -57,6 +57,9 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
   const [chatInput, setChatInput] = useState<string>("");
   const [isSendingChat, setIsSendingChat] = useState<boolean>(false);
 
+  // NUEVO: estado para abrir/cerrar el widget de chat
+  const [isChatOpen, setIsChatOpen] = useState<boolean>(false);
+
   // --------------------------
   // Predicción por producto
   // --------------------------
@@ -65,7 +68,6 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
     setLoading(true);
     setResult(null);
     setError(null);
-    // No limpiamos global ni resumen para que el usuario pueda ver todo si quiere
 
     if (!date || !productCode) {
       setError("Debe ingresar la fecha y el código de producto.");
@@ -104,7 +106,6 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    // No limpiamos result/summary para que queden visibles
 
     if (!date) {
       setError("Debe ingresar una fecha.");
@@ -216,14 +217,11 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
     const idx = summaryReport.summary.indexOf(marker);
 
     if (idx !== -1) {
-      // Todo lo que está antes del marcador -> Top 3 productos en riesgo
       top3Section = summaryReport.summary.slice(0, idx).trim();
-      // Todo lo que está después del marcador -> Sugerencias generales
       suggestionsSection = summaryReport.summary
         .slice(idx + marker.length)
         .trim();
     } else {
-      // Si no encontramos el marcador, mostramos todo en una sola sección
       top3Section = summaryReport.summary;
     }
   }
@@ -231,186 +229,111 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
   // --------------------------
   // Chat handler
   // --------------------------
- // --------------------------
-// Chat handler
-// --------------------------
-const handleSendChat = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setError(null);
+  const handleSendChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
 
-  const trimmed = chatInput.trim();
-  if (!trimmed) return;
+    const trimmed = chatInput.trim();
+    if (!trimmed) return;
 
-  // 1) Añadimos el mensaje del usuario al chat UNA sola vez
-  setChatMessages((prev) => [
-    ...prev,
-    { from: "user", text: trimmed },
-  ]);
-  setChatInput("");
+    // 1) mensaje del usuario
+    setChatMessages((prev) => [...prev, { from: "user", text: trimmed }]);
+    setChatInput("");
 
-  try {
-    setIsSendingChat(true);
-    const resp = await sendChatMessage(trimmed);
+    try {
+      setIsSendingChat(true);
+      const resp = await sendChatMessage(trimmed);
 
-    // 2) Añadimos la respuesta del bot DEBAJO
-    setChatMessages((prev) => [
-      ...prev,
-      { from: "bot", text: resp.reply },
-    ]);
-  } catch (err) {
-    console.error(err);
-    setChatMessages((prev) => [
-      ...prev,
-      {
-        from: "bot",
-        text:
-          "Ocurrió un error al contactar con el asistente. Intenta nuevamente en unos minutos.",
-      },
-    ]);
-  } finally {
-    setIsSendingChat(false);
-  }
-};
-
+      // 2) respuesta del bot
+      setChatMessages((prev) => [
+        ...prev,
+        { from: "bot", text: resp.reply },
+      ]);
+    } catch (err) {
+      console.error(err);
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          from: "bot",
+          text:
+            "Ocurrió un error al contactar con el asistente. Intenta nuevamente en unos minutos.",
+        },
+      ]);
+    } finally {
+      setIsSendingChat(false);
+    }
+  };
 
   return (
-    <div className="view-content">
-      {/* Mensaje de error global */}
-      {error && <div className="result-box error">Error: {error}</div>}
+    <>
+      <div className="view-content">
+        {/* Mensaje de error global */}
+        {error && <div className="result-box error">Error: {error}</div>}
 
-      {/* ---------- SECCIÓN 1: PREDICCIÓN INDIVIDUAL ---------- */}
-      <section className="section-card">
-        <h2>Predicción de Pedido para un Producto</h2>
-        <form onSubmit={handleProductPrediction} className="form-inline">
-          <div className="form-row">
-            <label>
-              Fecha a predecir:
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-              />
-            </label>
+        {/* ---------- SECCIÓN 1: PREDICCIÓN INDIVIDUAL ---------- */}
+        <section className="section-card">
+          <h2>Predicción de Pedido para un Producto</h2>
+          <form onSubmit={handleProductPrediction} className="form-inline">
+            <div className="form-row">
+              <label>
+                Fecha a predecir:
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  required
+                />
+              </label>
 
-            <label>
-              Código de Producto:
-              <input
-                type="text"
-                value={productCode}
-                onChange={(e) => setProductCode(e.target.value)}
-                placeholder="Ej: ACE001"
-                required
-              />
-            </label>
-          </div>
+              <label>
+                Código de Producto:
+                <input
+                  type="text"
+                  value={productCode}
+                  onChange={(e) => setProductCode(e.target.value)}
+                  placeholder="Ej: ACE001"
+                  required
+                />
+              </label>
+            </div>
 
-          <button type="submit" disabled={loading}>
-            {loading ? "Obteniendo recomendación..." : "Obtener recomendación"}
-          </button>
-        </form>
+            <button type="submit" disabled={loading}>
+              {loading ? "Obteniendo recomendación..." : "Obtener recomendación"}
+            </button>
+          </form>
 
-        {/* Resultado individual debajo del formulario */}
-        {result && (
-          <div className="section-result">
-            <ResultDisplay data={result} />
-          </div>
-        )}
-      </section>
+          {result && (
+            <div className="section-result">
+              <ResultDisplay data={result} />
+            </div>
+          )}
+        </section>
 
-      {/* ---------- SECCIÓN 2: PREDICCIÓN GLOBAL ---------- */}
-      <section className="section-card">
-        <h3>Predicción Global para Todos los Productos</h3>
-        <form onSubmit={handleGlobalPrediction} className="form-inline">
-          <div className="form-row">
-            <label>
-              Fecha a predecir:
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-              />
-            </label>
-          </div>
+        {/* ---------- SECCIÓN 2: PREDICCIÓN GLOBAL ---------- */}
+        <section className="section-card">
+          <h3>Predicción Global para Todos los Productos</h3>
+          <form onSubmit={handleGlobalPrediction} className="form-inline">
+            <div className="form-row">
+              <label>
+                Fecha a predecir:
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  required
+                />
+              </label>
+            </div>
 
-          <button type="submit" disabled={loading}>
-            {loading ? "Consultando..." : "Obtener recomendación global"}
-          </button>
-        </form>
+            <button type="submit" disabled={loading}>
+              {loading ? "Consultando..." : "Obtener recomendación global"}
+            </button>
+          </form>
 
-        {/* Resultado global justo debajo */}
-        {globalResult && (
-          <div className="section-result">
-            <h4>Recomendaciones Globales para {date}</h4>
-            {globalResult.length > 0 ? (
-              <table className="summary-table">
-                <thead>
-                  <tr>
-                    <th>Código</th>
-                    <th>Producto</th>
-                    <th>Stock actual</th>
-                    <th>Stock objetivo</th>
-                    <th>Unidades recomendadas</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {globalResult.map((r) => (
-                    <tr key={r.product_id}>
-                      <td>{r.product_id}</td>
-                      <td>{r.product_name}</td>
-                      <td>{r.current_stock}</td>
-                      <td>{r.target_stock}</td>
-                      <td>{r.recommended_order}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <p>No se encontraron recomendaciones.</p>
-            )}
-          </div>
-        )}
-      </section>
-
-      {/* ---------- SECCIÓN 3: CARGA CSV PARA REENTRENAR ---------- */}
-      <section className="section-card">
-        <h3>Cargar nuevos registros (CSV) para reentrenamiento</h3>
-        <form onSubmit={handleUploadCsv} className="form-inline">
-          <div className="form-row">
-            <input type="file" accept=".csv" onChange={handleCsvChange} />
-          </div>
-          <button type="submit" disabled={isUploading || !csvFile}>
-            {isUploading ? "Subiendo y reentrenando..." : "Subir CSV y reentrenar"}
-          </button>
-        </form>
-
-        {uploadStatus && (
-          <div className="result-box success">{uploadStatus}</div>
-        )}
-      </section>
-
-      {/* ---------- SECCIÓN 4: RESUMEN INTELIGENTE ---------- */}
-      <section className="section-card">
-        <h3>Resumen inteligente generado por el agente</h3>
-        <p className="section-hint">
-          Usa la misma fecha seleccionada arriba para que el agente explique por
-          qué conviene pedir ciertas unidades de cada producto urgente.
-        </p>
-        <button
-          type="button"
-          onClick={handleGenerateSummary}
-          disabled={isLoadingSummary || !date}
-        >
-          {isLoadingSummary ? "Generando resumen..." : "Generar resumen en la página"}
-        </button>
-
-        {summaryReport && (
-          <div className="section-result">
-            <h4>Productos urgentes para {summaryReport.ref_date}</h4>
-
-            {summaryReport.products.length > 0 ? (
-              <>
+          {globalResult && (
+            <div className="section-result">
+              <h4>Recomendaciones Globales para {date}</h4>
+              {globalResult.length > 0 ? (
                 <table className="summary-table">
                   <thead>
                     <tr>
@@ -419,94 +342,183 @@ const handleSendChat = async (e: React.FormEvent) => {
                       <th>Stock actual</th>
                       <th>Stock objetivo</th>
                       <th>Unidades recomendadas</th>
-                      <th>Demanda diaria estimada</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {summaryReport.products.map((p) => (
-                      <tr key={p.product_id}>
-                        <td>{p.product_id}</td>
-                        <td>{p.product_name}</td>
-                        <td>{p.current_stock}</td>
-                        <td>{p.target_stock}</td>
-                        <td>{p.recommended_order}</td>
-                        <td>{p.predicted_demand_1day}</td>
+                    {globalResult.map((r) => (
+                      <tr key={r.product_id}>
+                        <td>{r.product_id}</td>
+                        <td>{r.product_name}</td>
+                        <td>{r.current_stock}</td>
+                        <td>{r.target_stock}</td>
+                        <td>{r.recommended_order}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+              ) : (
+                <p>No se encontraron recomendaciones.</p>
+              )}
+            </div>
+          )}
+        </section>
 
-                {/* Nuevo: mostrar resumen en 2 bloques */}
-                <h4>Top 3 productos en riesgo</h4>
-                <p
-                  className="justified-text"
-                  style={{ whiteSpace: "pre-line" }}
-                >
-                  {top3Section}
-                </p>
-
-                {suggestionsSection && (
-                  <>
-                    <h4>Sugerencias generales</h4>
-                    <p
-                      className="justified-text"
-                      style={{ whiteSpace: "pre-line" }}
-                    >
-                      {suggestionsSection}
-                    </p>
-                  </>
-                )}
-              </>
-            ) : (
-              <p>No hay productos urgentes para esta fecha.</p>
-            )}
-          </div>
-        )}
-      </section>
-
-      {/* ---------- SECCIÓN 5: CHAT CON ASISTENTE ---------- */}
-      <section className="section-card">
-        <h3>Asistente virtual de CIMA Market</h3>
-        <p className="section-hint">
-          Chatea con el asistente para consultar horario, ubicación o pedir
-          ayuda con el inventario.
-        </p>
-
-        <div className="chat-container">
-          <div className="chat-messages">
-            {chatMessages.map((m, idx) => (
-              <div
-                key={idx}
-                className={`chat-bubble ${
-                  m.from === "user" ? "chat-user" : "chat-bot"
-                }`}
-              >
-                {m.text}
-              </div>
-            ))}
-          </div>
-
-          <form onSubmit={handleSendChat} className="chat-form">
-            <input
-              type="text"
-              placeholder="Escribe tu mensaje..."
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              disabled={isSendingChat}
-            />
-            <button type="submit" disabled={isSendingChat || !chatInput.trim()}>
-              {isSendingChat ? "Enviando..." : "Enviar"}
+        {/* ---------- SECCIÓN 3: CARGA CSV ---------- */}
+        <section className="section-card">
+          <h3>Cargar nuevos registros (CSV) para reentrenamiento</h3>
+          <form onSubmit={handleUploadCsv} className="form-inline">
+            <div className="form-row">
+              <input type="file" accept=".csv" onChange={handleCsvChange} />
+            </div>
+            <button type="submit" disabled={isUploading || !csvFile}>
+              {isUploading ? "Subiendo y reentrenando..." : "Subir CSV y reentrenar"}
             </button>
           </form>
-        </div>
-      </section>
 
-      <div className="section-footer">
-        <button type="button" onClick={() => setView("home")}>
-          Volver
-        </button>
+          {uploadStatus && (
+            <div className="result-box success">{uploadStatus}</div>
+          )}
+        </section>
+
+        {/* ---------- SECCIÓN 4: RESUMEN INTELIGENTE ---------- */}
+        <section className="section-card">
+          <h3>Resumen inteligente generado por el agente</h3>
+          <p className="section-hint">
+            Usa la misma fecha seleccionada arriba para que el agente explique por
+            qué conviene pedir ciertas unidades de cada producto urgente.
+          </p>
+          <button
+            type="button"
+            onClick={handleGenerateSummary}
+            disabled={isLoadingSummary || !date}
+          >
+            {isLoadingSummary ? "Generando resumen..." : "Generar resumen en la página"}
+          </button>
+
+          {summaryReport && (
+            <div className="section-result">
+              <h4>Productos urgentes para {summaryReport.ref_date}</h4>
+
+              {summaryReport.products.length > 0 ? (
+                <>
+                  <table className="summary-table">
+                    <thead>
+                      <tr>
+                        <th>Código</th>
+                        <th>Producto</th>
+                        <th>Stock actual</th>
+                        <th>Stock objetivo</th>
+                        <th>Unidades recomendadas</th>
+                        <th>Demanda diaria estimada</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {summaryReport.products.map((p) => (
+                        <tr key={p.product_id}>
+                          <td>{p.product_id}</td>
+                          <td>{p.product_name}</td>
+                          <td>{p.current_stock}</td>
+                          <td>{p.target_stock}</td>
+                          <td>{p.recommended_order}</td>
+                          <td>{p.predicted_demand_1day}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+
+                  <h4>Top 3 productos en riesgo</h4>
+                  <p
+                    className="justified-text"
+                    style={{ whiteSpace: "pre-line" }}
+                  >
+                    {top3Section}
+                  </p>
+
+                  {suggestionsSection && (
+                    <>
+                      <h4>Sugerencias generales</h4>
+                      <p
+                        className="justified-text"
+                        style={{ whiteSpace: "pre-line" }}
+                      >
+                        {suggestionsSection}
+                      </p>
+                    </>
+                  )}
+                </>
+              ) : (
+                <p>No hay productos urgentes para esta fecha.</p>
+              )}
+            </div>
+          )}
+        </section>
+
+        <div className="section-footer">
+          <button type="button" onClick={() => setView("home")}>
+            Volver
+          </button>
+        </div>
       </div>
-    </div>
+
+      {/* --------------------------------------------------
+          WIDGET DE CHAT FLOTANTE (tipo Facebook)
+         -------------------------------------------------- */}
+      {/* Botón flotante */}
+      <button
+        type="button"
+        className="chat-widget-toggle"
+        onClick={() => setIsChatOpen((prev) => !prev)}
+      >
+        💬
+      </button>
+
+      {/* Ventana de chat */}
+      {isChatOpen && (
+        <div className="chat-widget">
+          <div className="chat-widget-header">
+            <span>Asistente virtual de CIMA Market</span>
+            <button
+              type="button"
+              className="chat-close-btn"
+              onClick={() => setIsChatOpen(false)}
+            >
+              ✕
+            </button>
+          </div>
+
+          <div className="chat-widget-body">
+            <div className="chat-messages">
+              {chatMessages.map((m, idx) => (
+                <div
+                  key={idx}
+                  className={`chat-bubble ${
+                    m.from === "user" ? "chat-user" : "chat-bot"
+                  }`}
+                >
+                  {m.text}
+                </div>
+              ))}
+            </div>
+
+            <form onSubmit={handleSendChat} className="chat-form">
+              <input
+                type="text"
+                placeholder="Escribe tu mensaje..."
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                disabled={isSendingChat}
+              />
+              <button
+                type="submit"
+                disabled={isSendingChat || !chatInput.trim()}
+              >
+                {isSendingChat ? "..." : "Enviar"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </>
   );
 };
 
