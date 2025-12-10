@@ -1,8 +1,9 @@
 // src/types/api.ts
-
-// Base de la API (puedes sobreescribirla en .env con VITE_API_BASE_URL)
+// Base de la API (puedes sobreescribirla en .env con VITE_API_BASE_URL) 
+//export const API_BASE_URL = "http://34.27.226.163:8000"; 
+// export const API_BASE_URL = "http://127.0.0.1:8000";
+// Base de la API
 export const API_BASE_URL = "http://34.27.226.163:8000";
-//export const API_BASE_URL = "http://127.0.0.1:8000";
 
 // =========================
 // Tipos de respuesta BACKEND
@@ -78,7 +79,7 @@ export interface ChatMessageRequest {
   message: string;
 }
 
-export interface ChatMessageResponse {
+export interface ChatResponse {
   reply: string;
 }
 
@@ -191,7 +192,6 @@ export const getRecommendationsAll = async (params: {
  */
 export const uploadNewCsv = async (file: File): Promise<RetrainResponse> => {
   const formData = new FormData();
-  // El nombre "file" debe coincidir con el parámetro del endpoint FastAPI
   formData.append("file", file);
 
   const response = await fetch(`${API_BASE_URL}/upload-csv/`, {
@@ -251,7 +251,6 @@ export const downloadSummaryCsv = async (params: {
     );
   }
 
-  // Devolvemos el blob del CSV
   const blob = await response.blob();
   return blob;
 };
@@ -301,26 +300,29 @@ export const getSummaryReport = async (params: {
  * Enviar mensaje al asistente de CIMA Market (chat).
  * POST /chat
  */
-export const sendChatMessage = async (
-  message: string
-): Promise<ChatMessageResponse> => {
-  const response = await fetch(`${API_BASE_URL}/chat`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ message }),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(
-      `Error en el servicio de chat (${response.status}): ${
-        errorText || "Sin detalle"
-      }`
-    );
+export async function sendChatMessage(message: string, file?: File | null) {
+  const formData = new FormData();
+  formData.append("message", message);
+  if (file) {
+    formData.append("file", file);
   }
 
-  const data: ChatMessageResponse = await response.json();
+  const resp = await fetch(`${API_BASE_URL}/chat`, {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!resp.ok) {
+    let detail = `Error HTTP ${resp.status}`;
+    try {
+      const data = await resp.json();
+      if (data.detail) detail = data.detail;
+    } catch {
+      // sin cuerpo JSON
+    }
+    throw new Error(detail);
+  }
+
+  const data = (await resp.json()) as { reply: string };
   return data;
-};
+}

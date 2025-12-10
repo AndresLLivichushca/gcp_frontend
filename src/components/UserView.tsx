@@ -36,12 +36,12 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  // CSV para reentrenar
+  // CSV para reentrenar (sección 3)
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
 
-  // Resumen inteligente
+  // Resumen inteligente (sección 4)
   const [summaryReport, setSummaryReport] = useState<SummaryReport | null>(
     null
   );
@@ -57,7 +57,10 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
   const [chatInput, setChatInput] = useState<string>("");
   const [isSendingChat, setIsSendingChat] = useState<boolean>(false);
 
-  // NUEVO: estado para abrir/cerrar el widget de chat
+  // Archivo CSV adjunto en el chat
+  const [chatFile, setChatFile] = useState<File | null>(null);
+
+  // Abrir/cerrar el widget de chat
   const [isChatOpen, setIsChatOpen] = useState<boolean>(false);
 
   // --------------------------
@@ -133,7 +136,7 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
   };
 
   // --------------------------
-  // Manejo del archivo CSV
+  // Manejo del archivo CSV (sección 3)
   // --------------------------
   const handleCsvChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setUploadStatus(null);
@@ -227,6 +230,14 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
   }
 
   // --------------------------
+  // Chat: cambio de archivo
+  // --------------------------
+  const handleChatFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    setChatFile(file);
+  };
+
+  // --------------------------
   // Chat handler
   // --------------------------
   const handleSendChat = async (e: React.FormEvent) => {
@@ -234,15 +245,29 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
     setError(null);
 
     const trimmed = chatInput.trim();
-    if (!trimmed) return;
+
+    // Si no hay texto ni archivo, no enviamos nada
+    if (!trimmed && !chatFile) return;
 
     // 1) mensaje del usuario
-    setChatMessages((prev) => [...prev, { from: "user", text: trimmed }]);
+    if (trimmed) {
+      setChatMessages((prev) => [...prev, { from: "user", text: trimmed }]);
+    } else if (chatFile) {
+      setChatMessages((prev) => [
+        ...prev,
+        { from: "user", text: `He enviado el archivo: ${chatFile.name}` },
+      ]);
+    }
+
     setChatInput("");
 
     try {
       setIsSendingChat(true);
-      const resp = await sendChatMessage(trimmed);
+
+      const resp = await sendChatMessage(trimmed, chatFile);
+
+      // limpiamos el archivo tras enviarlo
+      setChatFile(null);
 
       // 2) respuesta del bot
       setChatMessages((prev) => [
@@ -463,7 +488,6 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
       {/* --------------------------------------------------
           WIDGET DE CHAT FLOTANTE (tipo Facebook)
          -------------------------------------------------- */}
-      {/* Botón flotante */}
       <button
         type="button"
         className="chat-widget-toggle"
@@ -472,7 +496,6 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
         💬
       </button>
 
-      {/* Ventana de chat */}
       {isChatOpen && (
         <div className="chat-widget">
           <div className="chat-widget-header">
@@ -508,9 +531,19 @@ const UserView: React.FC<UserViewProps> = ({ setView }) => {
                 onChange={(e) => setChatInput(e.target.value)}
                 disabled={isSendingChat}
               />
+
+              {/* Input para adjuntar CSV desde el chat */}
+              <input
+                type="file"
+                accept=".csv"
+                onChange={handleChatFileChange}
+                disabled={isSendingChat}
+                style={{ maxWidth: "140px", fontSize: "0.7rem" }}
+              />
+
               <button
                 type="submit"
-                disabled={isSendingChat || !chatInput.trim()}
+                disabled={isSendingChat || (!chatInput.trim() && !chatFile)}
               >
                 {isSendingChat ? "..." : "Enviar"}
               </button>
